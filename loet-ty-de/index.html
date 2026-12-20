@@ -650,6 +650,21 @@ details.guide summary{padding:7px 12px}
 .prrow{padding:6px 10px}
 .acct{padding:9px 12px;gap:8px}
 footer{padding-block:0 20px}
+/* Ô ngày/giờ: giữ cỡ chữ và độ rộng đủ để thấy trọn dd/mm/yyyy, không thu nhỏ theo phần còn lại */
+.inwrap input.mk{font-size:15px;padding:7px 9px}
+.inwrap input.mk-d{width:8.2em}.inwrap input.mk-t{width:4.9em}.inwrap input.mk-dt{width:12em}
+table.edit .inwrap input.mk{width:100%;min-width:4.9em}
+.mkpick{width:32px;height:32px}
+/* Bảng chọn giờ 24 giờ (thay bảng chọn giờ của trình duyệt vốn hiện SA/CH) */
+.tp{position:fixed;z-index:120;background:var(--surface);border-radius:16px;box-shadow:0 10px 34px rgb(20 27 43 / .22);padding:12px;width:min(320px,calc(100vw - 16px));display:grid;gap:8px}
+.tp .tph{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tp .tpv{font:600 1.6rem/1 var(--f-num)}
+.tp .tpl{font-size:.74rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.tp .tpg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.tp .tpg button{border:0;background:var(--sunk);border-radius:8px;padding:7px 0;font:600 .95rem var(--f-num);color:var(--ink);cursor:pointer}
+.tp .tpg button:hover{background:var(--accent-soft)}
+.tp .tpg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.tp .tpf{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 </style>
 
 </head>
@@ -1190,8 +1205,8 @@ function onChange(path,structural){const c=cur();if(!c)return;uncopy(path);deriv
 view.addEventListener('input',e=>{const el=e.target;if(el.classList&&el.classList.contains('mknat')){if(el.value)mkNatPick(el);return;}if(el.dataset&&el.dataset.mk){mkOnInput(el,e);return;}if(el.id==='dg-ten'){UCFG.dg=el.value;saveCfg();const t=$('#dg-tat');if(t)t.textContent=dgTat();return;}if(el.id==='q'){S.q=el.value;renderList();return;}if(el.id==='cq'){S.chkQ=el.value;renderCheckList();return;}if(el.id==='soq'){S.soQ=el.value;renderSoList();return;}if(!el.dataset||!el.dataset.path)return;if(!cur())return;setP(cur(),el.dataset.path,el.value);
  if(/^p4\./.test(el.dataset.path)){const c=cur();derive(c);c.updated=Date.now();save();refresh();return;}
  autoFill(el.dataset.path);onChange(el.dataset.path);});
-let lastPT='mouse';view.addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';const n=e.target;if(n.classList&&n.classList.contains('mknat')){const mk=n.closest('.mkw').querySelector('.mk');const k=mk.dataset.mk;n.value=mkVal(mk)||'';}},true);
-view.addEventListener('click',e=>{const n=e.target;if(n.classList&&n.classList.contains('mknat'))mkNatOpen(n);else if(n.dataset&&n.dataset.mk&&n._selNext){n._selNext=false;if(n.value===n._v0)try{n.select();}catch(_){}}});
+let lastPT='mouse';view.addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';const n=e.target;if(n.classList&&n.classList.contains('mknat')){const mk=n.closest('.mkw').querySelector('.mk');const k=mk.dataset.mk;n.value=(mkVal(mk)||'').slice(0,10);}},true);
+view.addEventListener('click',e=>{const n=e.target;const tb=n.closest&&n.closest('.tpbtn');if(tb){const mk=tb.closest('.mkw').querySelector('.mk');if(TP&&TP.mk===mk)tpClose();else tpOpen(mk);return;}if(n.classList&&n.classList.contains('mknat'))mkNatOpen(n);else if(n.dataset&&n.dataset.mk&&n._selNext){n._selNext=false;if(n.value===n._v0)try{n.select();}catch(_){}}});
 view.addEventListener('mousedown',e=>{const el=e.target;if(lastPT==='mouse'&&el.dataset&&el.dataset.mk&&el.value&&document.activeElement!==el){e.preventDefault();el.focus();el.select();}});
 view.addEventListener('focusin',e=>{const el=e.target;if(el.dataset&&el.dataset.mk&&el.value&&el.selectionEnd-el.selectionStart<el.value.length){el._selNext=true;const v0=el.value;el._v0=v0;setTimeout(()=>{if(document.activeElement===el&&el.value===v0)try{el.select();}catch(_){}},0);}});
 view.addEventListener('compositionstart',e=>{if(e.target.dataset&&e.target.dataset.mk)e.target._comp=true;});
@@ -1473,12 +1488,36 @@ function soXlsx(){const L=soFiltered();if(!L.length){toast('Không có dòng nà
 
 /* ---------- ô ngày/giờ gõ liên tục (24 giờ, dd/mm/yyyy) ---------- */
 const MK={d:{ph:'dd/mm/yyyy',n:8},t:{ph:'hh:mm',n:4},dt:{ph:'dd/mm/yyyy hh:mm',n:12}};
-const MKNAT={d:'date',t:'time',dt:'datetime-local'};
+const MKNAT={d:'date',t:'time',dt:'date'};
 const MKICO={d:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',t:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>'};MKICO.dt=MKICO.d;
-function mkInput(kind,attrs){return `<span class="mkw"><input type="text" inputmode="numeric" class="mk mk-${kind}" data-mk="${kind}" placeholder="${MK[kind].ph}" autocomplete="off" spellcheck="false" ${attrs||''}><label class="mkpick" title="Chọn ${kind==='t'?'giờ':kind==='d'?'ngày':'ngày giờ'}">${MKICO[kind]}<input type="${MKNAT[kind]}" class="mknat" tabindex="-1" aria-label="Chọn ${kind==='t'?'giờ':kind==='d'?'ngày':'ngày giờ'} từ lịch"></label></span>`;}
+function mkInput(kind,attrs){const pick=kind==='t'?`<button type="button" class="mkpick tpbtn" title="Chọn giờ (24 giờ)" aria-label="Chọn giờ (24 giờ)">${MKICO.t}</button>`:`<label class="mkpick" title="Chọn ${kind==='d'?'ngày':'ngày giờ'}">${MKICO[kind]}<input type="${MKNAT[kind]}" class="mknat" tabindex="-1" aria-label="Chọn ${kind==='d'?'ngày':'ngày giờ'} từ lịch"></label>`;return `<span class="mkw"><input type="text" inputmode="numeric" class="mk mk-${kind}" data-mk="${kind}" placeholder="${MK[kind].ph}" autocomplete="off" spellcheck="false" ${attrs||''}>${pick}</span>`;}
+/* bảng chọn giờ 24 giờ */
+let TP=null;
+function tpClose(){if(TP){TP.el.remove();document.removeEventListener('pointerdown',TP.out,true);document.removeEventListener('keydown',TP.key,true);TP=null;}}
+function tpOpen(mk,date){tpClose();const k=mk.dataset.mk;const cur0=mkVal(mk)||'';const tm=(k==='t'?cur0:cur0.slice(11,16));let h=tm?+tm.slice(0,2):null,m=tm?+tm.slice(3,5):null;
+ const el=document.createElement('div');el.className='tp';el.setAttribute('role','dialog');el.setAttribute('aria-label','Chọn giờ 24 giờ');
+ const draw=()=>{el.innerHTML=`<div class="tph"><span class="tpv">${h==null?'--':pad(h)}:${m==null?'--':pad(m)}</span><span class="muted" style="font-size:.78rem">${date?mkShow('d',date)+' · ':''}24 giờ</span></div>
+ <span class="tpl">Giờ</span><div class="tpg">${Array.from({length:24},(_,i)=>`<button type="button" data-h="${i}" aria-pressed="${i===h}">${pad(i)}</button>`).join('')}</div>
+ <span class="tpl">Phút</span><div class="tpg">${Array.from({length:12},(_,i)=>i*5).map(i=>`<button type="button" data-m="${i}" aria-pressed="${i===m}">${pad(i)}</button>`).join('')}</div>
+ <div class="tpf"><button type="button" class="btn sm ghost" data-tp="now">Bây giờ</button><button type="button" class="btn sm ghost" data-tp="x">Hủy</button><button type="button" class="btn sm primary" data-tp="ok"${h==null||m==null?' disabled':''}>Xong</button></div>`;};
+ const done=(hh,mm)=>{const t=pad(hh)+':'+pad(mm);const iso=k==='t'?t:(date||(cur0||'').slice(0,10))+'T'+t;if(k==='dt'&&iso.length<16){tpClose();return;}mk.value=mkShow(k,iso);mk._dg=mk.value.replace(/\D/g,'');mk.classList.remove('bad');tpClose();mkCommit(mk,iso);};
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.h!=null){h=+b.dataset.h;if(m==null)m=0;draw();return;}
+  if(b.dataset.m!=null){m=+b.dataset.m;if(h!=null){done(h,m);return;}draw();return;}
+  if(b.dataset.tp==='now'){const d=new Date();done(d.getHours(),d.getMinutes());return;}
+  if(b.dataset.tp==='ok'&&h!=null&&m!=null){done(h,m);return;}
+  if(b.dataset.tp==='x'){if(k==='dt'&&date&&!cur0)mkCommitDateOnly(mk,date);tpClose();}});
+ draw();document.body.appendChild(el);
+ const r=mk.closest('.mkw').getBoundingClientRect(),w=el.offsetWidth,hh=el.offsetHeight;let top=r.bottom+6;if(top+hh>innerHeight-8)top=Math.max(8,r.top-hh-6);let left=Math.min(Math.max(8,r.left),innerWidth-w-8);el.style.top=top+'px';el.style.left=left+'px';
+ const out=e=>{if(!el.contains(e.target)&&!(e.target.closest&&e.target.closest('.tpbtn')===mk.closest('.mkw').querySelector('.tpbtn')))tpClose();};
+ const key=e=>{if(e.key==='Escape'){e.stopPropagation();tpClose();mk.focus();}};
+ document.addEventListener('pointerdown',out,true);document.addEventListener('keydown',key,true);TP={el,out,key,mk};
+ const f=el.querySelector('[aria-pressed="true"]')||el.querySelector('[data-h]');if(f)f.focus({preventScroll:true});}
+function mkCommitDateOnly(mk,date){/* ngày đã chọn nhưng chưa chọn giờ: hiện ngày để gõ nốt giờ */mk.value=mkShow('d',date)+' ';mk._dg=mk.value.replace(/\D/g,'');mk.focus();}
+window.addEventListener('scroll',()=>{if(TP)tpClose();},{passive:true});
 function mkNatOpen(n){const mk=n.closest('.mkw')&&n.closest('.mkw').querySelector('.mk');if(!mk)return;const k=mk.dataset.mk;let v=mkVal(mk);
- n.value=v||'';try{if(n.showPicker)n.showPicker();}catch(e){}}
-function mkNatPick(n){const mk=n.closest('.mkw')&&n.closest('.mkw').querySelector('.mk');if(!mk||!n.value)return;const k=mk.dataset.mk;let iso=n.value;if(k==='dt')iso=iso.slice(0,16);if(k==='t')iso=iso.slice(0,5);
+ n.value=(v||'').slice(0,10);try{if(n.showPicker)n.showPicker();}catch(e){}}
+function mkNatPick(n){const mk=n.closest('.mkw')&&n.closest('.mkw').querySelector('.mk');if(!mk||!n.value)return;const k=mk.dataset.mk;let iso=n.value;if(k==='dt'){tpOpen(mk,iso.slice(0,10));return;}if(k==='t')iso=iso.slice(0,5);
  mk.value=mkShow(k,iso);mk._dg=mk.value.replace(/\D/g,'');mk.classList.remove('bad');mkCommit(mk,iso);}
 function mkNorm(kind,raw){const out=[];for(const ch of raw){const p=out.length;if(p>=MK[kind].n)break;const d=+ch;
   if(kind==='t'){if(p===0&&d>2){out.push('0');}else if(p===2&&d>5){out.push('0');}}
