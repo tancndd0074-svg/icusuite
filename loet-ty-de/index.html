@@ -650,6 +650,18 @@ details.guide summary{padding:7px 12px}
 .prrow{padding:6px 10px}
 .acct{padding:9px 12px;gap:8px}
 footer{padding-block:0 20px}
+/* Danh sách người bệnh gom thành 3 dòng theo khoa, bấm để mở/thu */
+.kgrp{border-top:1px solid var(--line)}
+.kgrp:first-child{border-top:0}
+.khd{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:10px 12px}
+.khd:hover{background:var(--sunk)}
+.khd:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.khd .kn{font-weight:700;font-size:.98rem}
+.khd .kc{font:600 .95rem var(--f-num);background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:1px 9px}
+.khd .ks{font-size:.8rem;color:var(--muted)}
+.khd .kv{margin-left:auto;color:var(--muted);transition:transform .15s}
+.kgrp.open .khd .kv{transform:rotate(90deg)}
+.kgrp .cards{padding-top:0}
 /* Ô ngày/giờ: giữ cỡ chữ và độ rộng đủ để thấy trọn dd/mm/yyyy, không thu nhỏ theo phần còn lại */
 .inwrap input.mk{font-size:15px;padding:7px 9px}
 .inwrap input.mk-d{width:8.2em}.inwrap input.mk-t{width:4.9em}.inwrap input.mk-dt{width:12em}
@@ -1102,13 +1114,18 @@ function backupHTML(real){const lb=lastBackup();const old=real.length&&(!lb||dif
  <span class="homebar"><button type="button" class="btn sm primary" data-act="backup">Tải file sao lưu</button><button type="button" class="btn sm" data-act="chk">Kiểm tra số liệu</button><button type="button" class="btn sm" data-act="xlsx">Xuất Excel (4 trang)</button><button type="button" class="btn sm" data-act="restore">Khôi phục từ file</button>${S.cases.some(c=>c.ex)?'':'<button type="button" class="btn sm ghost" data-act="seedEx">Thêm 2 ca ví dụ</button>'}</span>
  <input type="file" id="restoreFile" accept=".json,application/json" hidden></div></section>`;}
 function filtered(){const q=S.q.trim().toLowerCase();return S.cases.filter(c=>{if(S.filter==='open'&&isClosed(c))return false;if(S.filter==='closed'&&!isClosed(c))return false;if(KHOA[S.filter]&&c.khoa!==S.filter)return false;if(q&&!(c.id.toLowerCase().includes(q)||(c.p1.hoTen||'').toLowerCase().includes(q)))return false;return true;}).sort((a,b)=>KORDER.indexOf(a.khoa)-KORDER.indexOf(b.khoa)||a.seq-b.seq);}
+const KGRP=[['NTH','Nội TH'],['HS','HSTC'],['TM','TMCT']];
+let KOPEN={};try{KOPEN=JSON.parse(localStorage.getItem(LS+'-kopen')||'{}')||{};}catch(e){}
 function renderList(){const L=filtered();const el=$('#clist');if(!el)return;
- if(!L.length){el.innerHTML='<p class="empty-note">Chưa có người bệnh nào. Bấm “+ khoa” ở trên để thêm người bệnh đầu tiên.</p>';return;}
- if(S.homeMode==='cards'){el.innerHTML='<div class="cards">'+L.map(c=>{derive(c);const a=admit(c);const g=grpInfo(c);const f=countFill(P1,'p1',c);const dn=a?diffD(a,isClosed(c)?c.p2.end.a5:todayISO())+1:null;
+ if(!L.length){el.innerHTML=S.cases.length?'<p class="empty-note">Không có người bệnh nào khớp bộ lọc.</p>':'<p class="empty-note">Chưa có người bệnh nào. Bấm “+ khoa” ở trên để thêm người bệnh đầu tiên.</p>';return;}
+ const q=S.q.trim();
+ el.innerHTML=KGRP.map(([k,lab])=>{const G=L.filter(c=>c.khoa===k);if(!G.length&&(KHOA[S.filter]||q))return '';
+  const open=G.length&&(q||KHOA[S.filter]===k||KOPEN[k]);const nOpen=G.filter(c=>!isClosed(c)).length;
+  return `<div class="kgrp${open?' open':''}"><button type="button" class="khd" data-act="kgrp" data-k="${k}" aria-expanded="${!!open}"><span class="kn">${lab}</span><span class="kc">${G.length}</span><span class="ks">người bệnh${G.length?' · '+nOpen+' đang theo dõi':''}</span><span class="kv" aria-hidden="true">›</span></button>${open?cardsHTML(G):''}</div>`;}).join('');}
+function cardsHTML(L){return '<div class="cards">'+L.map(c=>{derive(c);const a=admit(c);const g=grpInfo(c);const f=countFill(P1,'p1',c);const dn=a?diffD(a,isClosed(c)?c.p2.end.a5:todayISO())+1:null;
   return `<button type="button" class="ccard" data-act="open" data-id="${c.id}"><span class="top"><span class="id">${c.id}</span><span class="tag">${KHOA[c.khoa].short}</span>${c.ex?'<span class="tag ex">ví dụ</span>':''}${isClosed(c)?'<span class="pill t-none">Đã kết thúc</span>':g.eff==='S'?'<span class="pill t-acc">Sát</span>':g.g==='T'?'<span class="pill t-none">Tối thiểu</span>':''}${c.p1.incl==='0'?'<span class="pill t-crit">Không đưa vào</span>':''}</span>
   <span class="nm">${esc(c.p1.hoTen||'(chưa nhập tên)')}</span><span class="meta"><span>Nhập khoa: ${a?fD(a):'—'}</span>${dn?`<span>Ngày thứ ${dn}</span>`:''}${c.forms.p3?`<span>${c.p3.length} vết loét</span>`:''}</span>
   <span class="prog">Phiếu 1 <span class="bar"><i style="width:${f.t?f.f/f.t*100:0}%"></i></span><span class="mono">${f.f}/${f.t}</span></span></button>`;}).join('')+'</div>';}
-}
 
 /* ---------- case view ---------- */
 function tabMeta(c){const f1=countFill(P1,'p1',c);const g=grpInfo(c);const done=MOC.filter(m=>c.p2.m[m]&&c.p2.m[m].ngay).length+(c.p2.m.KT&&c.p2.m.KT.ngay?1:0);
@@ -1229,6 +1246,7 @@ function doAct(b){const c=cur();const act=b.dataset.act;
  case 'home':S.fromCheck=false;S.fromSo=false;location.hash='';if(!location.hash)renderHome();break;
  case 'new':{const k=b.dataset.k;const nc=blankCase(k,nextSeq(k));nc.p1.tDG=nowDT();if(dgTen())nc.p1.nguoiDG=dgTen();S.cases.push(nc);save();S.tab='p1';S.moc=null;S.wound=0;location.hash=nc.id.toLowerCase();toast('Đã tạo người bệnh '+nc.id);break;}
  case 'open':{S.qs=0;S.fromCheck=false;S.fromSo=b.dataset.from==='so';S.tab=b.dataset.tab||'p1';S.moc=b.dataset.moc||null;S.wound=0;const id=b.dataset.id.toLowerCase();if(location.hash.slice(1)===id)route();else location.hash=id;break;}
+ case 'kgrp':{const k=b.dataset.k;KOPEN[k]=!b.closest('.kgrp').classList.contains('open');try{localStorage.setItem(LS+'-kopen',JSON.stringify(KOPEN));}catch(e){}renderList();break;}
  case 'filter':S.filter=b.dataset.f;$$('.fchip').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.f===S.filter)));renderList();break;
  case 'so':case 'backSo':S.fromCheck=false;S.fromSo=false;if(location.hash.slice(1)==='so-lien-ket')renderSo();else location.hash='so-lien-ket';break;
  case 'prog':S.fromCheck=false;S.fromSo=false;if(location.hash.slice(1)==='tien-do')renderProg();else location.hash='tien-do';break;
