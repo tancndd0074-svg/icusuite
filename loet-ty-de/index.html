@@ -677,6 +677,27 @@ table.edit .inwrap input.mk{width:100%;min-width:4.9em}
 .tp .tpg button:hover{background:var(--accent-soft)}
 .tp .tpg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .tp .tpf{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+/* Thanh ghim khi cuộn: họ tên, chẩn đoán, ghi chú và tab phiếu */
+.pin{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--abh,42px));z-index:20;background:var(--bg);min-width:0}
+.pin .tabs{position:static}
+.pinpt{background:var(--surface);border-radius:14px;box-shadow:var(--sh);padding:6px 8px 6px 12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 12px;align-items:center}
+.pin .cname{line-height:1.3}
+.pindx{all:unset;box-sizing:border-box;cursor:pointer;min-width:0;font-size:.92rem;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden}
+.pindx.full{display:block}
+.pindx:focus-visible,.pinnv:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.pinnv{all:unset;box-sizing:border-box;cursor:pointer;grid-column:1/-1;min-width:0;background:var(--warn-soft);color:var(--ink);border-radius:8px;padding:2px 9px;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pinnote{grid-column:1/-1;display:grid;gap:3px;padding:2px 4px 2px 0}
+.pinnote textarea{width:100%;min-height:5.4em;max-height:28vh;resize:none;border:1px solid transparent;border-radius:10px;background:var(--warn-soft);color:var(--ink);font:500 1rem/1.45 var(--f-body);padding:7px 10px;outline:none}
+.pinnote textarea:focus{border-color:var(--accent)}
+.pinnote small{font-size:.76rem;color:var(--muted)}
+.pinpt [hidden]{display:none}
+.sec{scroll-margin-top:calc(var(--abh,42px) + var(--pinh,80px) + 8px)}
+@media (max-width:760px){
+  .pinpt{grid-template-columns:minmax(0,1fr) auto}
+  .pindx{grid-column:1/-1;-webkit-line-clamp:2}
+  .pin .btn[data-act="note"]{grid-column:2;grid-row:1}
+  .pinnote textarea{font-size:16px}
+}
 </style>
 
 </head>
@@ -1138,16 +1159,29 @@ function renderCase(keepScroll){const c=cur();if(!c){location.hash='';return;}de
  let h=`<div class="stack"><div class="chead${S.quick&&S.tab==='p2'&&!S.p2table?' q':''}">
   <div class="l1"><button type="button" class="btn sm ghost" data-act="home">‹ Danh sách</button>${S.fromCheck?'<button type="button" class="btn sm" data-act="backCheck">‹ Kiểm tra số liệu</button>':''}${S.fromSo?'<button type="button" class="btn sm" data-act="backSo">‹ Sổ liên kết</button>':''}<span class="cid">${c.id}</span><span class="tag">${KHOA[c.khoa].name}</span>${c.ex?'<span class="tag ex">ví dụ</span>':''}<span id="h-grp"></span>
    <span id="h-chk"></span><span class="cact"><button type="button" class="btn sm ghost" data-act="delCase">Xóa ca</button></span></div>
-  <div class="cmeta"><span class="cname" id="h-name"></span><span id="h-day"></span></div>
+  <div class="cmeta"><span id="h-day"></span></div>
   <div class="formsel"><span class="lb">Phiếu bắt buộc</span><span class="fs"><span class="ftog fixed" aria-pressed="true">Phiếu 1 · Nhập khoa</span><span class="ftog fixed" aria-pressed="true">Phiếu 2 · Theo mốc</span></span>
    <span class="lb">Có điều kiện</span><span class="fs"><button type="button" class="ftog" data-act="toggleForm" data-f="p3" aria-pressed="${c.forms.p3}">Phiếu 3 · Vết loét <span class="hint" id="hint-p3"${needP3(c)&&!c.forms.p3?'':' hidden'}>có loét</span></button><button type="button" class="ftog" data-act="toggleForm" data-f="p4" aria-pressed="${c.forms.p4}">Phiếu 4 · Quan sát tư thế <span class="hint" id="hint-p4"${needP4(c)&&!c.forms.p4?'':' hidden'}>vận động 1–2</span></button></span></div>
  </div>
- <nav class="tabs" role="tablist">${[['p1','Phiếu 1'],['p2','Phiếu 2'],['p3','Phiếu 3'],['p4','Phiếu 4']].filter(([k])=>k==='p1'||k==='p2'||c.forms[k]).map(([k,l])=>`<button type="button" class="tab" role="tab" data-act="tab" data-t="${k}" aria-selected="${S.tab===k}">${l} <span class="tb" id="tb-${k}">${tm[k]}</span></button>`).join('')}</nav>
+ <div class="pin" id="pin"><div class="pinpt"><span class="cname" id="h-name"></span><button type="button" class="pindx" id="h-dx" data-act="dxFull" title="Chẩn đoán – bấm để xem đủ/thu gọn"></button><button type="button" class="btn sm ghost" id="h-nbtn" data-act="note" aria-controls="h-nbox"></button>
+  <button type="button" class="pinnv" id="h-nv" data-act="note" title="Bấm để sửa ghi chú"></button>
+  <div class="pinnote" id="h-nbox"><textarea id="h-note" maxlength="2000" aria-label="Ghi chú về người bệnh" placeholder="Ghi chú về người bệnh này…">${esc(c.ghiChu||'')}</textarea><small>Tự lưu · dùng chung cho cả 4 phiếu · không in ra PDF</small></div></div>
+ <nav class="tabs" role="tablist">${[['p1','Phiếu 1'],['p2','Phiếu 2'],['p3','Phiếu 3'],['p4','Phiếu 4']].filter(([k])=>k==='p1'||k==='p2'||c.forms[k]).map(([k,l])=>`<button type="button" class="tab" role="tab" data-act="tab" data-t="${k}" aria-selected="${S.tab===k}">${l} <span class="tb" id="tb-${k}">${tm[k]}</span></button>`).join('')}</nav></div>
  <div class="stack${S.quick&&S.tab==='p2'&&!S.p2table?' quick':''}" id="tabbody">`;
  if(S.tab==='p1')h+=viewP1(c);else if(S.tab==='p2')h+=viewP2(c);else if(S.tab==='p3')h+=viewP3(c);else h+=viewP4(c);
  h+=`</div><div class="caseend"><span class="muted">${isClosed(c)?'Đã kết thúc theo dõi '+fD(c.p2.end.a5)+(c.p2.end.a6?' ('+esc(c.p2.end.a6)+')':''):'Điền xong phần kết thúc thì tải PDF để lưu bản giấy.'}</span><span class="cact"><button type="button" class="btn" data-act="endFollow">${isClosed(c)?'Xem/sửa phần kết thúc':'Kết thúc theo dõi'}</button><button type="button" class="btn primary" data-act="pdf">Tải PDF phiếu</button></span></div></div>`;
- $('#view').innerHTML=h;bindRegs();refresh();window.scrollTo(0,y);if(S.quick&&S.tab==='p2'&&!S.p2table&&!keepScroll)qTop();if(S.focus){const f=S.focus;S.focus=null;setTimeout(()=>focusPath(f),40);}}
-function headerRefresh(c){const a=admit(c);const g=grpInfo(c);const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.innerHTML!==v)e.innerHTML=v;};
+ $('#view').innerHTML=h;bindRegs();refresh();pinWatch();window.scrollTo(0,y);if(S.quick&&S.tab==='p2'&&!S.p2table&&!keepScroll)qTop();if(S.focus){const f=S.focus;S.focus=null;setTimeout(()=>focusPath(f),40);}}
+/* thanh ghim: đo chiều cao để các lệnh cuộn không bị che */
+let pinRO=null;
+function pinH(){const p=$('#pin');return p?p.offsetHeight:0;}
+function pinWatch(){const p=$('#pin');if(!p)return;const set=()=>document.documentElement.style.setProperty('--pinh',p.offsetHeight+'px');set();noteSize();
+ if(pinRO)pinRO.disconnect();try{pinRO=new ResizeObserver(set);pinRO.observe(p);}catch(e){}}
+function noteSize(){const t=$('#h-note');if(!t||!t.offsetParent)return;t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px';}
+function pinRefresh(c){const nm=$('#h-dx');if(!nm)return;const dx=String(c.p1.dx||'').trim();const dh=dx?esc(dx):'<span class="muted">(chưa nhập chẩn đoán)</span>';if(nm.innerHTML!==dh)nm.innerHTML=dh;nm.classList.toggle('full',S.dxFor===c.id);nm.setAttribute('aria-expanded',String(S.dxFor===c.id));
+ const open=S.noteFor===c.id,n=String(c.ghiChu||'').trim();const b=$('#h-nbtn');b.textContent=open?'Thu gọn':n?'Sửa ghi chú':'+ Ghi chú';b.setAttribute('aria-expanded',String(open));
+ const v=$('#h-nv');v.hidden=open||!n;v.textContent=n?'Ghi chú: '+n.replace(/\s*\n+\s*/g,' · '):'';$('#h-nbox').hidden=!open;
+ const t=$('#h-note');if(t!==document.activeElement&&t.value!==(c.ghiChu||''))t.value=c.ghiChu||'';}
+function headerRefresh(c){pinRefresh(c);const a=admit(c);const g=grpInfo(c);const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.innerHTML!==v)e.innerHTML=v;};
  set('h-name',c.p1.hoTen?esc(c.p1.hoTen)+(c.p1.c1?` · ${c.p1.c1} tuổi`:''):'<span class="muted">(chưa nhập họ tên)</span>');
  set('h-day',a?`Nhập khoa ${fD(a)} · ${isClosed(c)?'đã kết thúc '+fD(c.p2.end.a5):'ngày thứ '+(diffD(a,todayISO())+1)}`:'<span class="muted">Chưa có thời điểm nhập khoa</span>');
  set('h-grp',isClosed(c)?'<span class="pill t-none">Đã kết thúc</span>':g.eff==='S'?`<span class="pill t-acc">Theo dõi sát${g.conv?' (chuyển '+fDM(g.conv)+')':''}</span>`:g.g==='T'?'<span class="pill t-none">Theo dõi tối thiểu</span>':'');
@@ -1219,7 +1253,7 @@ function firstNewWound(c){return (c.p3||[]).filter(w=>w.loai==='moi'&&w.a4).map(
 const view=$('#view');
 function onChange(path,structural){const c=cur();if(!c)return;uncopy(path);derive(c);c.updated=Date.now();
  if(structural||/^p4\./.test(path)&&/\.(p1|p2|t1|t2|d|hl)$/.test(path))renderCase(true);else refresh();save();}
-view.addEventListener('input',e=>{const el=e.target;if(el.classList&&el.classList.contains('mknat')){if(el.value)mkNatPick(el);return;}if(el.dataset&&el.dataset.mk){mkOnInput(el,e);return;}if(el.id==='dg-ten'){UCFG.dg=el.value;saveCfg();const t=$('#dg-tat');if(t)t.textContent=dgTat();return;}if(el.id==='q'){S.q=el.value;renderList();return;}if(el.id==='cq'){S.chkQ=el.value;renderCheckList();return;}if(el.id==='soq'){S.soQ=el.value;renderSoList();return;}if(!el.dataset||!el.dataset.path)return;if(!cur())return;setP(cur(),el.dataset.path,el.value);
+view.addEventListener('input',e=>{const el=e.target;if(el.classList&&el.classList.contains('mknat')){if(el.value)mkNatPick(el);return;}if(el.dataset&&el.dataset.mk){mkOnInput(el,e);return;}if(el.id==='dg-ten'){UCFG.dg=el.value;saveCfg();const t=$('#dg-tat');if(t)t.textContent=dgTat();return;}if(el.id==='h-note'){const c=cur();if(!c)return;c.ghiChu=el.value;c.updated=Date.now();noteSize();save();return;}if(el.id==='q'){S.q=el.value;renderList();return;}if(el.id==='cq'){S.chkQ=el.value;renderCheckList();return;}if(el.id==='soq'){S.soQ=el.value;renderSoList();return;}if(!el.dataset||!el.dataset.path)return;if(!cur())return;setP(cur(),el.dataset.path,el.value);
  if(/^p4\./.test(el.dataset.path)){const c=cur();derive(c);c.updated=Date.now();save();refresh();return;}
  autoFill(el.dataset.path);onChange(el.dataset.path);});
 let lastPT='mouse';view.addEventListener('pointerdown',e=>{lastPT=e.pointerType||'mouse';const n=e.target;if(n.classList&&n.classList.contains('mknat')){const mk=n.closest('.mkw').querySelector('.mk');const k=mk.dataset.mk;n.value=(mkVal(mk)||'').slice(0,10);}},true);
@@ -1262,13 +1296,15 @@ function doAct(b){const c=cur();const act=b.dataset.act;
  case 'copyRules':copyText(rulesText(S.acct.uid),'Đã sao chép quy tắc Firestore');break;
  case 'logout':{syncNow();const p=window.LTDFB?window.LTDFB.pending():0;const go=()=>{b.disabled=true;window.LTDFB.logout();};if(!window.LTDFB)break;if(p>0)twoTap(b,'lo','Còn '+p+' thay đổi chưa gửi – bấm lần nữa vẫn thoát',go);else go();break;}
  case 'clearEx':twoTap(b,'clearEx','Bấm lần nữa để xóa',()=>{S.cases=S.cases.filter(x=>!x.ex);save();renderHome();toast('Đã xóa các ca ví dụ');});break;
+ case 'note':if(!c)break;S.noteFor=S.noteFor===c.id?null:c.id;pinRefresh(c);noteSize();if(S.noteFor){const t=$('#h-note');t.focus({preventScroll:true});t.setSelectionRange(t.value.length,t.value.length);}else $('#h-nbtn').focus({preventScroll:true});break;
+ case 'dxFull':if(!c)break;S.dxFor=S.dxFor===c.id?null:c.id;pinRefresh(c);break;
  case 'tab':S.tab=b.dataset.t;renderCase();break;
  case 'toggleForm':{const f=b.dataset.f;c.forms[f]=!c.forms[f];if(c.forms[f]){S.tab=f;if(f==='p3'&&!c.p3.length&&c.p1.a1==='1'){addWound(c,'p1');}}else if(S.tab===f)S.tab='p1';save();renderCase();toast(c.forms[f]?(f==='p3'?'Đã bật Phiếu 3':'Đã bật Phiếu 4'):'Đã ẩn phiếu – dữ liệu vẫn được giữ');break;}
  case 'calc':openCalc(b.dataset.calc,b.dataset.base);break;
  case 'allSites':c.p1.vungDa=VUNG.map(v=>v[0]);onChange('p1.vungDa');break;
  case 'today':setP(c,b.dataset.base+'.ngay',todayISO());autoFill(b.dataset.base+'.ngay');onChange(b.dataset.base+'.ngay',true);break;
  case 'sec':{const el=document.getElementById(b.dataset.s);if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});break;}
- case 'gotoEmpty':{const rows=$$('#view .row.empty').filter(r=>!r.hidden&&r.offsetParent);if(!rows.length){toast('Phiếu 1 đã điền đủ các mục bắt buộc');break;}const y=window.scrollY+120;const nx=rows.find(r=>r.getBoundingClientRect().top+window.scrollY>y+10)||rows[0];nx.scrollIntoView({block:'center'});nx.classList.remove('flash');void nx.offsetWidth;nx.classList.add('flash');const f=nx.querySelector('input,select,.chip');if(f)f.focus({preventScroll:true});break;}
+ case 'gotoEmpty':{const rows=$$('#view .row.empty').filter(r=>!r.hidden&&r.offsetParent);if(!rows.length){toast('Phiếu 1 đã điền đủ các mục bắt buộc');break;}const y=window.scrollY+$('#appbar').offsetHeight+pinH();const nx=rows.find(r=>r.getBoundingClientRect().top+window.scrollY>y+10)||rows[0];nx.scrollIntoView({block:'center'});nx.classList.remove('flash');void nx.offsetWidth;nx.classList.add('flash');const f=nx.querySelector('input,select,.chip');if(f)f.focus({preventScroll:true});break;}
  case 'moc':S.moc=b.dataset.m;S.qs=0;renderCase(true);break;
  case 'quick':S.quick=!S.quick;S.qs=0;try{localStorage.setItem(LS+'-quick',S.quick?'1':'0');}catch(e){}renderCase(!S.quick);break;
  case 'qs':S.qs=+b.dataset.i;renderCase();break;
@@ -1635,7 +1671,7 @@ function autoCopy(c){if(!S.quick||!S.moc)return;const sc=c.p2.m[S.moc];if(!sc||!
 function uncopy(path){return;const m=String(path).match(/^p2\.m\.(\w+)\.([^.]+)/);if(!m)return;const c=cur();const sc=c&&c.p2.m[m[1]];if(sc&&sc._copied){const i=sc._copied.indexOf(m[2]);if(i>=0)sc._copied.splice(i,1);}}
 function markCopied(c){return;if(S.tab!=='p2'||!S.moc)return;const sc=c.p2.m[S.moc]||{};const L=sc._copied||[];$$('#tabbody .row').forEach(r=>r.classList.remove('copied'));if(!L.length)return;
  $$('#tabbody [data-path^="p2.m.'+S.moc+'."]').forEach(el=>{const k=el.dataset.path.split('.')[3];if(L.includes(k)){const r=el.closest('.row');if(r)r.classList.add('copied');}});}
-function qTop(){const q=$('.qsteps');if(!q)return;const ab=$('#appbar');const y=q.getBoundingClientRect().top+window.scrollY-(ab?ab.offsetHeight:0)-8;window.scrollTo(0,Math.max(0,y));}
+function qTop(){const q=$('.qsteps');if(!q)return;const ab=$('#appbar');const y=q.getBoundingClientRect().top+window.scrollY-(ab?ab.offsetHeight:0)-pinH()-8;window.scrollTo(0,Math.max(0,y));}
 function qAdvance(path){setTimeout(()=>{const el=$(`#tabbody [data-path="${path}"]`);if(!el)return;const row=el.closest('.row');if(!row||row.classList.contains('empty'))return;
  const rows=$$('#tabbody .row').filter(r=>!r.hidden&&r.offsetParent);const i=rows.indexOf(row);const nx=rows.slice(i+1).find(r=>r.classList.contains('empty'));
  const sm=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
