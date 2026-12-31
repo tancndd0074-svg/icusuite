@@ -1294,7 +1294,7 @@ function firstNewWound(c){return (c.p3||[]).filter(w=>w.loai==='moi'&&w.a4).map(
 /* ---------- events ---------- */
 const view=$('#view');
 const CLOSED=new Map();/* trạng thái kết thúc trước lần sửa, để biết lúc ca vừa được kết thúc */
-function onChange(path,structural){const c=cur();if(!c)return;const wasC=CLOSED.get(c.id);uncopy(path);derive(c);c.updated=Date.now();CLOSED.set(c.id,isClosed(c));
+function onChange(path,structural){const c=cur();if(!c)return;const wasC=CLOSED.get(c.id);uncopy(path);tbManual(c,path);derive(c);c.updated=Date.now();CLOSED.set(c.id,isClosed(c));
  if(structural||/^p4\./.test(path)&&/\.(p1|p2|t1|t2|d|hl)$/.test(path))renderCase(true);else refresh();save();
  if(wasC===false&&isClosed(c)&&c.p1.incl!=='0'){delete c.soatXong;soatOpen(c,true);}else soatWatch(c);}
 view.addEventListener('input',e=>{const el=e.target;if(el.classList&&el.classList.contains('mknat')){if(el.value)mkNatPick(el);return;}if(el.dataset&&el.dataset.mk){mkOnInput(el,e);return;}if(el.id==='dg-ten'){UCFG.dg=el.value;saveCfg();const t=$('#dg-tat');if(t)t.textContent=dgTat();return;}if(el.id==='h-note'){const c=cur();if(!c)return;c.ghiChu=el.value;c.updated=Date.now();noteSize();save();return;}if(el.id==='q'){S.q=el.value;renderList();return;}if(el.id==='cq'){S.chkQ=el.value;renderCheckList();return;}if(el.id==='soq'){S.soQ=el.value;renderSoList();return;}if(!el.dataset||!el.dataset.path)return;if(!cur())return;setP(cur(),el.dataset.path,el.value);
@@ -2112,23 +2112,26 @@ function doExportXlsx(){const real=S.cases.filter(c=>!c.ex);if(!real.length){toa
  toast(`Đã xuất Excel: ${counts[0]} người bệnh, ${counts[1]} lần đánh giá, ${counts[2]} vết loét, ${counts[3]} cặp quan sát`);}
 
 /* ---------- NGÀY GẮN – THÁO THIẾT BỊ: mỗi thiết bị có nhiều đợt, công cụ tự cộng số ngày lưu vào E4 ---------- */
-/* không tính ngày cuối, cùng cách đếm với A5: gắn ngày 1, tháo ngày 4 = 3 ngày; gắn và tháo trong một ngày = 1 ngày */
+/* ngày gắn và ngày tháo đều là ngày lưu: gắn ngày 1, tháo ngày 4 = 4 ngày. Tháo đầu ngày mà không muốn tính thì sửa tay ở E4 */
 const TBI=[1,2,3,4,5,6,7,8,9];
 const tbOf=(c,i)=>(c.dot&&Array.isArray(c.dot['d'+i])?c.dot['d'+i]:[]).filter(Boolean);
 const tbOpenP=(c,i)=>tbOf(c,i).find(r=>r.a&&!r.b);
 const tbP1=(c,i)=>!!(c.p1.dev&&c.p1.dev['d'+i]&&c.p1.dev['d'+i].on==='1');
 /* gộp các ngày có thiết bị (ngày trùng giữa hai đợt chỉ tính một lần), trong khoảng nhập khoa – kết thúc theo dõi. null: chưa ghi đợt nào; '': chưa đủ ngày để tính */
 function tbDays(c,i){const L=tbOf(c,i);if(!L.length)return null;const a0=admit(c),e=c.p2.end.a5;if(!a0||L.some(r=>!r.a||(r.b&&r.b<r.a)||(!r.b&&!e)))return '';
- const set=new Set();L.forEach(r=>{let to=r.b||e;if(e&&to>e)to=e;let d=r.a<a0?a0:r.a;if(to>d)to=addD(to,-1);for(let n=0;d<=to&&n<400;n++){set.add(d);d=addD(d,1);}});return String(set.size);}
+ const set=new Set();L.forEach(r=>{let to=r.b||e;if(e&&to>e)to=e;let d=r.a<a0?a0:r.a;for(let n=0;d<=to&&n<400;n++){set.add(d);d=addD(d,1);}});return String(set.size);}
 /* số tự tính thay số ghi tay; số ghi tay được giữ lại để trả về khi xóa hết các đợt */
+const tbMan=(e,i)=>!!(e._e4m&&!isEmpty(e._e4m[i]));
+/* gõ vào ô E4 đang tự tính: giữ số gõ tay; xóa trống hoặc gõ đúng số tự tính thì về tự tính */
+function tbManual(c,path){const m=/^p2\.end\.e4_(\d)$/.exec(path),e=c.p2.end;if(!m||!tbOf(c,+m[1]).length)return;const v=String(e['e4_'+m[1]]||'').trim();e._e4m=e._e4m||{};if(!v||v===tbDays(c,+m[1]))delete e._e4m[m[1]];else e._e4m[m[1]]=v;if(!Object.keys(e._e4m).length)delete e._e4m;}
 function tbDerive(c){const e=c.p2.end;TBI.forEach(i=>{const v=tbDays(c,i),k='e4_'+i;
- if(v!=null){e._e4a=e._e4a||{};if(e._e4a[i]===undefined)e._e4a[i]=e[k]||'';e[k]=v;}
- else if(e._e4a&&e._e4a[i]!==undefined){e[k]=e._e4a[i];delete e._e4a[i];if(!Object.keys(e._e4a).length)delete e._e4a;}});}
+ if(v!=null){e._e4a=e._e4a||{};if(e._e4a[i]===undefined)e._e4a[i]=e[k]||'';e[k]=tbMan(e,i)?e._e4m[i]:v;}
+ else if(e._e4a&&e._e4a[i]!==undefined){e[k]=tbMan(e,i)?e._e4m[i]:e._e4a[i];if(e._e4m)delete e._e4m[i];delete e._e4a[i];if(!Object.keys(e._e4a).length)delete e._e4a;}});}
 const tbAuto=(s,i)=>!!(s._e4a&&s._e4a[i]!==undefined);
 const tbShort=(r,e)=>(r.a?fDM(r.a):'?')+'→'+(r.b?fDM(r.b):e?fDM(e):'…');
 const TBICO='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/></svg>';
 /* ký hiệu nhỏ đặt cạnh ô cần nhập; bấm mở ô nổi ghi ngày */
-function tbPill(c,i,txt,warn){const L=tbOf(c,i),e=c.p2.end.a5;return `<button type="button" class="tbp${L.length?' on':''}${warn?' w':''}" data-act="tbPop" data-i="${i}" title="Ngày gắn – tháo: ${DEVN(i)}" aria-label="Ngày gắn – tháo: ${DEVN(i)}">${TBICO}${txt||(L.length>1?L.length+' đợt':L.length?tbShort(L[0],e):'')}</button>`;}
+function tbPill(c,i,txt,warn){const L=tbOf(c,i),e=c.p2.end.a5;return `<button type="button" class="tbp${L.length?' on':''}${warn?' w':''}" data-act="tbPop" data-i="${i}" title="Ngày gắn – tháo: ${DEVN(i)}" aria-label="Ngày gắn – tháo: ${DEVN(i)}">${TBICO}${txt||(L.length>1?L.length+' đợt':L.length?tbShort(L[0],e):'')}${!txt&&tbMan(c.p2.end,i)&&tbDays(c,i)?' · tính '+tbDays(c,i):''}</button>`;}
 const tbRoiPill=c=>TBI.some(i=>tbCan(c,i))?`<button type="button" class="tbp" data-act="tbPop" data-i="roi">${TBICO}${c.khoa==='HS'?'Rời hồi sức':'Tháo cùng ngày'}${c.dot&&c.dot.roi?' '+fDM(c.dot.roi):''}</button>`:'';
 /* thiết bị có thể ghi tháo: đang gắn, hoặc có ở Phiếu 1 mà chưa ghi đợt nào */
 const tbCan=(c,i)=>!!tbOpenP(c,i)||(tbP1(c,i)&&!tbOf(c,i).length);
@@ -2156,10 +2159,11 @@ function tbPop(i,focus,btn){const A=tbAnch(i);TBP={i,n:btn?Math.max(0,A.indexOf(
 function tbPopClose(){TBP=null;const el=$('#tbpop');if(el)el.remove();}
 document.addEventListener('pointerdown',e=>{if(TBP&&!(e.target.closest&&e.target.closest('#tbpop,[data-act="tbPop"],.soat,.soat-back')))tbPopClose();},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TBP){e.stopPropagation();const i=TBP.i;tbPopClose();const b=$(`#tabbody [data-act="tbPop"][data-i="${i}"]`);if(b)b.focus({preventScroll:true});}},true);
+view.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.e4)setTimeout(refresh,0);});
 window.addEventListener('scroll',()=>{if(TBP)tbPlace();},{passive:true});window.addEventListener('resize',()=>{if(TBP)tbPlace();});
 function tbRefresh(c){$$('#view .tbslot').forEach(x=>{const i=+x.dataset.i,h=x.dataset.p1&&!tbP1(c,i)?'':tbPill(c,i);if(x.innerHTML!==h)x.innerHTML=h;});
- $$('#view input[data-e4]').forEach(x=>{const a=tbAuto(c.p2.end,+x.dataset.e4);x.readOnly=a;x.classList.toggle('auto',a);x.title=a?'Tự tính từ ngày gắn – tháo':'';});
- const t=$('#tb-tot');if(t&&TBP&&TBP.i!=='roi'){const v=tbDays(c,TBP.i);t.textContent=v?v+' ngày':tbOpenP(c,TBP.i)?'đang gắn':'';}}
+ $$('#view input[data-e4]').forEach(x=>{const i=+x.dataset.e4,a=tbAuto(c.p2.end,i),h=tbMan(c.p2.end,i);x.classList.toggle('auto',a&&!h);x.title=!a?'':h?'Đã sửa tay – xóa trống để về số tự tính':'Tự tính từ ngày gắn – tháo, sửa tay được';});
+ const t=$('#tb-tot');if(t&&TBP&&TBP.i!=='roi'){const v=tbDays(c,TBP.i);t.textContent=v?v+' ngày'+(tbMan(c.p2.end,TBP.i)?' · E4 ghi tay '+c.p2.end._e4m[TBP.i]:''):tbOpenP(c,TBP.i)?'đang gắn':'';}}
 function tbAct(c,act,b){const i=+b.dataset.i;c.dot=c.dot||{};let fo='';
  if(act==='tbP1'){const L=TBI.filter(k=>tbP1(c,k)&&!tbOf(c,k).length);if(!admit(c)){toast('Cần ngày nhập khoa ở Phiếu 1');return;}L.forEach(k=>c.dot['d'+k]=[{a:admit(c)}]);toast('Đã điền ngày gắn cho '+L.length+' thiết bị, tính từ ngày nhập khoa');}
  else if(act==='tbAdd'){const L=tbOf(c,i),j=L.length;if(j&&!L[j-1].b){toast('Ghi ngày tháo trước khi gắn lại');fo=`dot.d${i}.${j-1}.b`;}else{const a=!j&&tbP1(c,i)?admit(c):'';c.dot['d'+i]=L.concat([a?{a}:{}]);fo=`dot.d${i}.${j}.${a?'b':'a'}`;}}
@@ -2179,6 +2183,7 @@ function tbCheck(c,add){const a=admit(c),e=c.p2.end.a5,t=todayISO();
    if(a&&r.a<a)add('canh',`${D}: gắn ngày ${fD(r.a)}, trước ngày nhập khoa – chỉ tính từ ngày nhập khoa`,go(j,'a'));
    [['a','gắn'],['b','tháo']].forEach(([k,n])=>{if(!r[k])return;if(r[k]>t)add('loi',`${D}: ngày ${n} ${fD(r[k])} sau ngày hôm nay`,go(j,k));else if(e&&r[k]>e)add('loi',`${D}: ngày ${n} ${fD(r[k])} sau ngày kết thúc theo dõi`,go(j,k));});});
   if(bad)return;
+  {const v=tbDays(c,i),h=tbMan(c.p2.end,i)?toN(c.p2.end._e4m[i]):null;if(v&&h!=null&&Math.abs(h-v)>1)add('canh',`${N}: E4 ghi tay ${h} ngày nhưng các đợt cộng được ${v} ngày`,{tab:'p2',moc:'KT',path:'p2.end.e4_'+i});}
   const O=L.map((r,j)=>({a:r.a,b:r.b,j})).sort((x,y)=>x.a<y.a?-1:x.a>y.a?1:0);
   for(let k=1;k<O.length;k++){const p=O[k-1],q=O[k];if(!p.b){er(`${N}: đã ghi đợt gắn lại ${fD(q.a)} nhưng đợt trước chưa có ngày tháo`,go(p.j,'b'));break;}if(q.a<p.b)er(`${N}: hai đợt chồng nhau (tháo ${fD(p.b)}, gắn lại ${fD(q.a)})`,go(q.j,'a'));}
   if(bad)return;
@@ -2337,7 +2342,7 @@ function checkCase(c){const out=[],p=c.p1,e=c.p2.end,a=admit(c),t=todayISO();
  if(e.a5&&e.a5>t)add('loi','Ngày kết thúc sau ngày hôm nay',ge('a5'));
  if(e.a6==='30N'&&a&&e.a5&&diffD(a,e.a5)+1<30)add('canh','Lý do “Đủ 30 ngày” nhưng kết thúc trước ngày thứ 30 kể từ khi nhập khoa',ge('a6'));
  if(isClosed(c)&&!(c.p2.m.KT&&c.p2.m.KT.ngay))add('thieu','Đã kết thúc theo dõi nhưng chưa đánh giá cột Kết thúc ở Phiếu 2',{tab:'p2',moc:'KT',path:'p2.m.KT.ngay'});
- ['d15n','d17n'].concat([1,2,3,4,5,6,7,8,9].map(i=>'e4_'+i)).forEach(k=>{if(isEmpty(e[k]))return;const v=toN(e[k]);const tot=e.tongNgay?toN(e.tongNgay):null;if(v==null||v<0||(tot!=null&&v>Math.max(tot,1)))add('loi',`Phần kết thúc: ${k.startsWith('e4')?'số ngày lưu thiết bị ('+k.slice(3)+')':k==='d15n'?'số ngày vận mạch':'số ngày thở máy'} = ${e[k]} vượt tổng số ngày theo dõi`,ge(k));});
+ ['d15n','d17n'].concat([1,2,3,4,5,6,7,8,9].map(i=>'e4_'+i)).forEach(k=>{if(isEmpty(e[k]))return;const v=toN(e[k]);const tot=e.tongNgay?toN(e.tongNgay):null;if(v==null||v<0||(tot!=null&&v>tot+1))add('loi',`Phần kết thúc: ${k.startsWith('e4')?'số ngày lưu thiết bị ('+k.slice(3)+')':k==='d15n'?'số ngày vận mạch':'số ngày thở máy'} = ${e[k]} vượt tổng số ngày theo dõi`,ge(k));});
  // Phiếu 3
  const W=c.p3||[];
  W.forEach((w,i)=>{const L='Phiếu 3 vết '+(i+1),go=k=>({tab:'p3',wound:i,path:`p3.${i}.${k}`});
