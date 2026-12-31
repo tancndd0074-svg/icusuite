@@ -699,8 +699,8 @@ table.edit .inwrap input.mk{width:100%;min-width:4.9em}
   .pinnote textarea{font-size:16px}
 }
 /* ngày gắn – tháo thiết bị: ký hiệu nhỏ và ô nổi */
-.tbp{font:600 .7rem/1 var(--f-body);display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:3px 7px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;white-space:nowrap}
-.tbp:hover{border-color:var(--accent);color:var(--accent)}
+.tbp{font:600 .7rem/1 var(--f-body);display:inline-flex;align-items:center;gap:4px;min-height:22px;padding:3px 7px;border:1px solid var(--accent);border-radius:999px;background:var(--surface);color:var(--accent);cursor:pointer;white-space:nowrap}
+.tbp:hover{background:var(--accent-soft)}
 .tbp.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
 .tbp.w{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
 .tbp:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -2131,7 +2131,7 @@ const tbAuto=(s,i)=>!!(s._e4a&&s._e4a[i]!==undefined);
 const tbShort=(r,e)=>(r.a?fDM(r.a):'?')+'→'+(r.b?fDM(r.b):e?fDM(e):'…');
 const TBICO='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/></svg>';
 /* ký hiệu nhỏ đặt cạnh ô cần nhập; bấm mở ô nổi ghi ngày */
-function tbPill(c,i,txt,warn){const L=tbOf(c,i),e=c.p2.end.a5;return `<button type="button" class="tbp${L.length?' on':''}${warn?' w':''}" data-act="tbPop" data-i="${i}" title="Ngày gắn – tháo: ${DEVN(i)}" aria-label="Ngày gắn – tháo: ${DEVN(i)}">${TBICO}${txt||(L.length>1?L.length+' đợt':L.length?tbShort(L[0],e):'')}${!txt&&tbMan(c.p2.end,i)&&tbDays(c,i)?' · tính '+tbDays(c,i):''}</button>`;}
+function tbPill(c,i,txt,warn){const L=tbOf(c,i),e=c.p2.end.a5;return `<button type="button" class="tbp${L.length?' on':''}${warn?' w':''}" data-act="tbPop" data-i="${i}" title="Ngày gắn – tháo: ${DEVN(i)}" aria-label="Ngày gắn – tháo: ${DEVN(i)}">${TBICO}${txt||(L.length>1?L.length+' đợt':L.length?tbShort(L[0],e):'Ngày gắn, tháo')}${!txt&&tbMan(c.p2.end,i)&&tbDays(c,i)?' · tính '+tbDays(c,i):''}</button>`;}
 const tbRoiPill=c=>TBI.some(i=>tbCan(c,i))?`<button type="button" class="tbp" data-act="tbPop" data-i="roi">${TBICO}${c.khoa==='HS'?'Rời hồi sức':'Tháo cùng ngày'}${c.dot&&c.dot.roi?' '+fDM(c.dot.roi):''}</button>`:'';
 /* thiết bị có thể ghi tháo: đang gắn, hoặc có ở Phiếu 1 mà chưa ghi đợt nào */
 const tbCan=(c,i)=>!!tbOpenP(c,i)||(tbP1(c,i)&&!tbOf(c,i).length);
