@@ -698,6 +698,18 @@ table.edit .inwrap input.mk{width:100%;min-width:4.9em}
   .pin .btn[data-act="note"]{grid-column:2;grid-row:1}
   .pinnote textarea{font-size:16px}
 }
+/* ngày gắn – tháo thiết bị */
+.tbhead{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:10px 14px}
+.tbhead>:last-child{margin-left:auto}
+.tbhead:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:var(--r)}
+.tbtools,.tbroi{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:8px 14px}
+.tbtools:empty{display:none}
+.tbdev{padding:9px 14px;border-top:1px solid var(--line);display:grid;gap:6px;justify-items:start}
+.tbn{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.88rem}
+.tbrow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.tbroi{border-top:1px solid var(--line);background:var(--accent-soft)}
+.tbroi>b{flex-basis:100%;font-size:.88rem}
+.tbauto{display:grid;gap:3px}
 /* trợ lý soát ca */
 .soat .dbody{display:flex;flex-direction:column;gap:8px;background:var(--bg)}
 .sb{max-width:88%;padding:9px 12px;border-radius:14px;background:var(--surface);font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
@@ -726,7 +738,7 @@ table.edit .inwrap input.mk{width:100%;min-width:4.9em}
   <span class="saved busy" id="saved">Đang kết nối…</span>
 </div></header>
 <main class="wrap"><div class="inner" id="view"></div></main>
-<footer class="wrap"><div class="inner">Phiên bản 2.2.0 trực tuyến (31/12/2026) · Dữ liệu lưu trên máy chủ Firebase, chỉ tài khoản của đề tài đọc được. Vẫn nên tải file sao lưu định kỳ và cất trong Drive riêng.</div></footer>
+<footer class="wrap"><div class="inner">Phiên bản 2.3.0 trực tuyến (31/12/2026) · Dữ liệu lưu trên máy chủ Firebase, chỉ tài khoản của đề tài đọc được. Vẫn nên tải file sao lưu định kỳ và cất trong Drive riêng.</div></footer>
 </div>
 
 <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dtitle">
@@ -793,7 +805,7 @@ function hoursBetween(a,b){if(!a||!b||a.length<16||b.length<16)return null;const
 /* ---------- constants ---------- */
 const KHOA={HS:{name:'Đơn vị Hồi sức tích cực',short:'Hồi sức tích cực'},NTH:{name:'Nội tổng hợp',short:'Nội tổng hợp'},TM:{name:'Tim mạch can thiệp – thần kinh',short:'Tim mạch CT – TK'}};
 const KORDER=['HS','NTH','TM'];
-const PFX={HS:'HS-',NTH:'NTH-',TM:'TMTK-'};const APP_VER='2.2.0';
+const PFX={HS:'HS-',NTH:'NTH-',TM:'TMTK-'};const APP_VER='2.3.0';
 const MOC=['N3','N7','N10','N14','N17','N21','N24','N28'];
 const MOCDAY={N3:3,N7:7,N10:10,N14:14,N17:17,N21:21,N24:24,N28:28};
 const DEVICES=[[1,'Ống thông dạ dày'],[2,'Ống nội khí quản/mở khí quản'],[3,'Mặt nạ thở không xâm nhập'],[4,'Gọng/mặt nạ oxy'],[5,'Ống thông tiểu'],[6,'Đầu đo SpO2'],[7,'Băng đo huyết áp'],[8,'Dây cố định chi'],[9,'Khác']];
@@ -940,7 +952,7 @@ const P2END=[{num:'',title:'Phần kết thúc theo dõi',intro:'Điền một l
  R('A6','Lý do kết thúc',[P.radio('a6',[['RV','Ra viện'],['CV','Chuyển viện'],['CK','Chuyển khoa ngoài các khoa nội'],['TV','Tử vong/nặng xin về'],['30N','Đủ 30 ngày'],['RL','Rút khỏi nghiên cứu']])]),
  R('A2, A3','Loét mới mắc trong thời gian theo dõi',[P.auto((s,c)=>woundSummary(c),{block:true})]),
  R('D15, D17','Số ngày dùng vận mạch / thở máy xâm nhập',[P.num('d15n',{pre:'Vận mạch',unit:'ngày',w:'s'}),P.num('d17n',{pre:'Thở máy',unit:'ngày',w:'s'})]),
- R('E4','Số ngày lưu từng thiết bị',DEVICES.map(([n,t])=>P.num('e4_'+n,{pre:'('+n+') '+t,unit:'ngày',w:'s',opt:true})).concat([P.auto(s=>'→ Tổng ngày-thiết bị: <b class="mono">'+(s.e4t||0)+'</b>',{block:true})]),{sub:'Theo hồ sơ'}),
+ R('E4','Số ngày lưu từng thiết bị',DEVICES.map(([n,t])=>P.num('e4_'+n,{pre:'('+n+') '+t,unit:'ngày',w:'s',opt:true,if:s=>!tbAuto(s,n)})).concat([P.auto((s,c)=>tbE4HTML(s,c),{block:true}),P.auto(s=>'→ Tổng ngày-thiết bị: <b class="mono">'+(s.e4t||0)+'</b>',{block:true})]),{sub:'Theo hồ sơ'}),
  R('F12','Hỗ trợ dinh dưỡng',[P.radio('f12',[['1','Có hội chẩn/tư vấn hoặc bổ sung năng lượng – đạm'],['0','Không'],['8','Không áp dụng']])],{sub:'Người bệnh có nguy cơ dinh dưỡng'}),
  R('F13','Vận động sớm/phục hồi chức năng',[P.radio('f13',YN)],{opt:true}),
  R('C15','Can thiệp mạch trong đợt điều trị',[P.radio('c15',[['0','Không'],['1','Có']]),P.date('c15d',{pre:'Ngày',if:s=>s.c15==='1'}),P.num('c15h',{pre:'Bất động chi',unit:'giờ',w:'s',if:s=>s.c15==='1'})],{opt:true,sub:'Nếu chưa ghi ở Phiếu 1'}),
@@ -1002,6 +1014,7 @@ function derive(c){
  });
  (c.p4.rows||[]).forEach(r=>{r.ch=(r.p1&&r.p2)?(r.p1===r.p2?'0':'1'):'';});
  const e=c.p2.end;const td=diffD(admit(c),e.a5);e.tongNgay=(td!=null&&td>=0)?String(td+1):'';
+ tbDerive(c);
  let tot=0;for(let i=1;i<=9;i++)tot+=toN(e['e4_'+i])||0;e.e4t=String(tot);
 }
 function grpInfo(c){const p=c.p1,t=toN(p.brTong),dn=devCount(p);const crit=[t!=null&&t<=18,dn>=1,c.khoa==='HS'];let g=null;
@@ -1089,7 +1102,7 @@ function refresh(){const c=cur();if(!c)return;
  REG.forEach(x=>{if(!x.el)return;const sc=getP(c,x.base)||{};if(x.p.if)x.el.hidden=!x.p.if(sc,c,x.base);if(x.p.t==='auto'){const v=x.p.f(sc,c,x.base)||'';const a=x.el.firstChild;if(a.innerHTML!==v)a.innerHTML=v;}});
  $$('#view .chip[data-path]').forEach(b=>{const v=getP(c,b.dataset.path);const on=b.dataset.m==='1'?has(v,b.dataset.v):v===b.dataset.v;b.setAttribute('aria-pressed',on?'true':'false');});
  $$('#view input[data-path],#view select[data-path]').forEach(el=>{if(el===document.activeElement)return;const v=getP(c,el.dataset.path);const s=el.dataset.mk?mkShow(el.dataset.mk,v):(v==null?'':String(v));if(el.value!==s){el.value=s;el._dg=s.replace(/\D/g,'');}});
- headerRefresh(c);if(S.quick&&S.tab==='p2')quickRefresh(c);markCopied(c);}
+ tbRefresh(c);headerRefresh(c);if(S.quick&&S.tab==='p2')quickRefresh(c);markCopied(c);}
 
 /* ---------- home ---------- */
 function buildTodo(){const out=[],t=todayISO();
@@ -1173,7 +1186,7 @@ function cardsHTML(L){return '<div class="cards">'+L.map(c=>{derive(c);const a=a
 /* ---------- case view ---------- */
 function tabMeta(c){const f1=countFill(P1,'p1',c);const g=grpInfo(c);const done=MOC.filter(m=>c.p2.m[m]&&c.p2.m[m].ngay).length+(c.p2.m.KT&&c.p2.m.KT.ngay?1:0);
  return {p1:f1.f+'/'+f1.t,p2:g.eff==='S'?done+'/'+(MOC.length+1)+' mốc':(g.g==='T'?'Tối thiểu · '+done+' mốc':'—'),p3:c.p3.length+' vết',p4:(c.p4.rows||[]).length+' cặp'};}
-function renderCase(keepScroll){const c=cur();if(!c){location.hash='';return;}derive(c);CLOSED.set(c.id,isClosed(c));if(SO.id&&SO.id!==c.id)soatStop();
+function renderCase(keepScroll){const c=cur();if(!c){location.hash='';return;}derive(c);CLOSED.set(c.id,isClosed(c));if(SO.id&&SO.id!==c.id)soatStop();if(S.focus&&S.focus.startsWith('dot.'))S.tbOpen=true;
  const y=keepScroll?window.scrollY:0;
  REG=[];ROWS=[];
  if(S.tab==='p3'&&!c.forms.p3)S.tab='p1';if(S.tab==='p4'&&!c.forms.p4)S.tab='p1';
@@ -1218,6 +1231,7 @@ function viewP2(c){const g=grpInfo(c);
  if(!S.moc){const yd=addD(todayISO(),-1);const nx=MOC.find(m=>{const s=mocStatus(c,m);return s.st!=='done'&&s.st!=='na'&&(!s.opt||!s.date||s.date>=yd);});S.moc=nx||'KT';}
  let h=`<div class="ftitle"><div><h2>Phiếu 2. Đánh giá theo mốc</h2>${S.quick?'<p>Mã chung: 0 Không · 1 Có · 8 Không áp dụng · 9 Không có thông tin</p>':'<p>Mã chung: 0 = Không; 1 = Có; 8 = Không áp dụng; 9 = Không có thông tin. Mục 2 ghi cho khoảng thời gian kể từ mốc trước.</p>'}</div><div class="toolrow">${S.p2table?'':`<button type="button" class="btn sm${S.quick?' primary':''}" data-act="quick" aria-pressed="${!!S.quick}">${S.quick?'Nhập nhanh: đang bật · bấm để tắt':'Nhập nhanh'}</button>`}<button type="button" class="btn sm" data-act="p2table">${S.p2table?'Nhập theo từng mốc':'Xem dạng bảng như phiếu giấy'}</button></div></div>`;
  if(!admit(c))h+='<div class="banner t-warn">Nhập thời điểm nhập khoa ở Phiếu 1 để tính lịch mốc N3, N7, N10…</div>';
+ h+=tbHTML(c);
  if(g.g==='T'){const rv=c.p2.review||[];h+=`<section class="block"><div class="bhead"><h2>Rà soát nhóm tối thiểu</h2><span class="muted" style="font-size:.8rem">2 lần/tuần, qua điều dưỡng khoa hoặc hồ sơ</span></div><div class="legend" style="border-top:0;align-items:center">
   <span class="rvlist">${rv.length?rv.map((r,i)=>`<span class="pill ${r.r==='C'?'t-acc':'t-none'}">${fDM(r.d)} ${r.r}<button type="button" data-act="delReview" data-i="${i}" aria-label="Xóa lần rà soát">×</button></span>`).join(''):'<span>Chưa có lần rà soát.</span>'}</span>
   <label class="fld"><span class="inwrap">${mkInput('d','id="rv-d" value="'+mkShow('d',todayISO())+'" aria-label="Ngày rà soát"')}</span></label><button type="button" class="btn sm" data-act="addReview" data-r="G">+ Giữ nhóm (G)</button><button type="button" class="btn sm" data-act="addReview" data-r="C">+ Chuyển sang sát (C)</button></div>
@@ -1356,6 +1370,10 @@ function doAct(b){const c=cur();const act=b.dataset.act;
  case 'addPair':c.p4.rows=(c.p4.rows||[]).concat([{d:todayISO(),t1:nowHM(),obs:dgTat(),hl:'1'}]);onChange('p4',true);break;
  case 'delPair':twoTap(b,'dp'+b.dataset.i,'?',()=>{c.p4.rows.splice(+b.dataset.i,1);onChange('p4',true);});break;
  case 'endFollow':S.tab='p2';S.moc='KT';S.p2table=false;renderCase();setTimeout(()=>{const el=$$('#view .sec').find(s=>/kết thúc theo dõi/i.test(s.textContent.slice(0,60)));if(el)el.scrollIntoView({block:'start'});},30);break;
+ case 'tbToggle':S.tbOpen=!S.tbOpen;renderCase(true);break;
+ case 'tbShow':S.tbOpen=true;renderCase(true);$('.tbbox').scrollIntoView({block:'center'});break;
+ case 'tbPick':{const i=+b.dataset.i;if(TBSEL.has(i))TBSEL.delete(i);else TBSEL.add(i);b.setAttribute('aria-pressed',String(TBSEL.has(i)));break;}
+ case 'tbP1':case 'tbAdd':case 'tbDel':case 'tbRoi':tbAct(c,act,b);break;
  case 'soat':soatOpen(c,isClosed(c)&&!c.soatXong);break;
  case 'pdf':openPrint('case');break;
  case 'printSo':openPrint('so');break;
@@ -2087,6 +2105,66 @@ function doExportXlsx(){const real=S.cases.filter(c=>!c.ex);if(!real.length){toa
  const {blob,counts}=buildXlsx();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='LTD_XuatTuCongCu_'+todayISO()+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
  toast(`Đã xuất Excel: ${counts[0]} người bệnh, ${counts[1]} lần đánh giá, ${counts[2]} vết loét, ${counts[3]} cặp quan sát`);}
 
+/* ---------- NGÀY GẮN – THÁO THIẾT BỊ: mỗi thiết bị có nhiều đợt, công cụ tự cộng số ngày lưu vào E4 ---------- */
+const TB_TINH_NGAY_THAO=true;/* true: ngày tháo tính là một ngày lưu (gắn ngày 1, tháo ngày 4 = 4 ngày); false: không tính (= 3 ngày) */
+const TBI=[1,2,3,4,5,6,7,8,9];
+const tbOf=(c,i)=>(c.dot&&Array.isArray(c.dot['d'+i])?c.dot['d'+i]:[]).filter(Boolean);
+const tbOpenP=(c,i)=>tbOf(c,i).find(r=>r.a&&!r.b);
+const tbP1=(c,i)=>!!(c.p1.dev&&c.p1.dev['d'+i]&&c.p1.dev['d'+i].on==='1');
+/* gộp các ngày có thiết bị (ngày trùng giữa hai đợt chỉ tính một lần), trong khoảng nhập khoa – kết thúc theo dõi. null: chưa ghi đợt nào; '': chưa đủ ngày để tính */
+function tbDays(c,i){const L=tbOf(c,i);if(!L.length)return null;const a0=admit(c),e=c.p2.end.a5;if(!a0||L.some(r=>!r.a||(r.b&&r.b<r.a)||(!r.b&&!e)))return '';
+ const set=new Set();L.forEach(r=>{let to=r.b||e;if(r.b&&!TB_TINH_NGAY_THAO&&r.b>r.a)to=addD(r.b,-1);if(e&&to>e)to=e;let d=r.a<a0?a0:r.a;for(let n=0;d<=to&&n<400;n++){set.add(d);d=addD(d,1);}});return String(set.size);}
+/* số tự tính thay số ghi tay; số ghi tay được giữ lại để trả về khi xóa hết các đợt */
+function tbDerive(c){const e=c.p2.end;TBI.forEach(i=>{const v=tbDays(c,i),k='e4_'+i;
+ if(v!=null){e._e4a=e._e4a||{};if(e._e4a[i]===undefined)e._e4a[i]=e[k]||'';e[k]=v;}
+ else if(e._e4a&&e._e4a[i]!==undefined){e[k]=e._e4a[i];delete e._e4a[i];if(!Object.keys(e._e4a).length)delete e._e4a;}});}
+const tbAuto=(s,i)=>!!(s._e4a&&s._e4a[i]!==undefined);
+const tbDotTxt=(r,e)=>(r.a?fDM(r.a):'?')+' – '+(r.b?fDM(r.b):e?fDM(e)+' (còn gắn khi kết thúc)':'nay');
+function tbE4HTML(s,c){const L=TBI.filter(i=>tbAuto(s,i));
+ return (L.length?`<span class="tbauto">${L.map(i=>{const o=s._e4a[i];return `<span>(${i}) ${DEVN(i)}: ${isEmpty(s['e4_'+i])?'<span class="warn">chưa đủ ngày để tính</span>':`<b class="mono">${s['e4_'+i]}</b> ngày`} <span class="muted">tự tính từ ${tbOf(c,i).map(r=>tbDotTxt(r,s.a5)).join('; ')}${o&&o!==s['e4_'+i]?' · trước ghi tay '+esc(o):''}</span></span>`;}).join('')}</span>`:'')
+  +'<button type="button" class="btn sm" data-act="tbShow">Ghi ngày gắn – tháo để tự tính</button>';}
+function tbSumHTML(c){const g=TBI.filter(i=>tbOpenP(c,i)).length,n=TBI.filter(i=>tbOf(c,i).length).length;return n?`${n} thiết bị đã ghi · ${g} đang gắn`:'chưa ghi';}
+function tbCellHTML(c,i){const v=tbDays(c,i);return v==null?'<span class="muted">chưa ghi đợt nào</span>':v?`Tổng <b class="mono">${v}</b> ngày lưu`:`<span class="muted">${tbOpenP(c,i)?'đang gắn':'cần đủ ngày để tính'}</span>`;}
+const TBSEL=new Set([6,7]);
+function tbHTML(c){const open=!!S.tbOpen;let h=`<section class="block tbbox"><button type="button" class="tbhead" data-act="tbToggle" aria-expanded="${open}"><b>Ngày gắn – tháo thiết bị</b><span class="muted" id="tb-sum">${tbSumHTML(c)}</span><span aria-hidden="true">${open?'▾':'▸'}</span></button>`;
+ if(!open)return h+'</section>';
+ const seen=new Set(TBI.filter(i=>tbP1(c,i)||tbOf(c,i).length));MOC.concat(['KT']).forEach(m=>((c.p2.m[m]||{}).e1||[]).forEach(x=>{if(x!=='0')seen.add(+x);}));
+ const show=TBI.filter(i=>seen.has(i)),rest=TBI.filter(i=>!seen.has(i));
+ h+=`<p class="secintro">Mỗi lần gắn là một đợt. Ngưng rồi gắn lại thì thêm đợt mới; những ngày không dùng ở giữa không tính. ${TB_TINH_NGAY_THAO?'Ngày gắn và ngày tháo đều tính.':'Ngày tháo không tính.'} Số ngày tự điền vào E4 ở phần kết thúc; đợt chưa có ngày tháo tính đến ngày kết thúc theo dõi.</p><div class="tbtools">`;
+ if(TBI.some(i=>tbP1(c,i)&&!tbOf(c,i).length))h+='<button type="button" class="btn sm" data-act="tbP1">Điền ngày gắn theo Phiếu 1 (từ ngày nhập khoa)</button>';
+ h+='</div><div class="tblist">'+show.map(i=>`<div class="tbdev"><div class="tbn"><b>${i}. ${DEVN(i)}</b><span id="tbn-${i}">${tbCellHTML(c,i)}</span></div>${tbOf(c,i).map((r,j)=>`<div class="tbrow"><span class="plab">Đợt ${j+1}</span><label class="fld"><span class="plab">Gắn</span><span class="inwrap">${mkInput('d',`data-path="dot.d${i}.${j}.a" aria-label="${DEVN(i)} đợt ${j+1}: ngày gắn"`)}</span></label><label class="fld"><span class="plab">Tháo</span><span class="inwrap">${mkInput('d',`data-path="dot.d${i}.${j}.b" aria-label="${DEVN(i)} đợt ${j+1}: ngày tháo"`)}</span></label><button type="button" class="xbtn" data-act="tbDel" data-i="${i}" data-j="${j}" aria-label="Xóa đợt ${j+1} của ${DEVN(i)}">×</button></div>`).join('')}<button type="button" class="btn sm ghost" data-act="tbAdd" data-i="${i}">${tbOf(c,i).length?'+ Gắn lại (đợt mới)':'+ Ghi đợt'}</button></div>`).join('')+'</div>';
+ if(rest.length)h+=`<div class="tbtools"><span class="plab">Thiết bị khác:</span>${rest.map(i=>`<button type="button" class="btn sm ghost" data-act="tbAdd" data-i="${i}">+ ${DEVN(i)}</button>`).join('')}</div>`;
+ const op=TBI.filter(i=>tbOpenP(c,i));
+ if(op.length||(c.dot&&c.dot.roi))h+=`<div class="tbroi"><b>Tháo nhiều thiết bị cùng ngày${c.khoa==='HS'?' (khi rời hồi sức)':''}</b><label class="fld"><span class="plab">${c.khoa==='HS'?'Ngày rời hồi sức':'Ngày tháo'}</span><span class="inwrap">${mkInput('d','data-path="dot.roi"')}</span></label>${op.length?`<span class="chips" role="group" aria-label="Thiết bị tháo cùng ngày">${op.map(i=>`<button type="button" class="chip" data-act="tbPick" data-i="${i}" aria-pressed="${TBSEL.has(i)}">${DEVN(i)}</button>`).join('')}</span><button type="button" class="btn sm primary" data-act="tbRoi">Ghi ngày tháo</button>`:'<span class="muted">Không còn thiết bị nào đang gắn.</span>'}</div>`;
+ return h+'</section>';}
+function tbRefresh(c){const s=$('#tb-sum');if(!s)return;s.innerHTML=tbSumHTML(c);TBI.forEach(i=>{const x=$('#tbn-'+i);if(x)x.innerHTML=tbCellHTML(c,i);});}
+function tbAct(c,act,b){const i=+b.dataset.i;c.dot=c.dot||{};
+ if(act==='tbP1'){const L=TBI.filter(k=>tbP1(c,k)&&!tbOf(c,k).length);if(!admit(c)){toast('Cần ngày nhập khoa ở Phiếu 1');return;}L.forEach(k=>c.dot['d'+k]=[{a:admit(c)}]);toast('Đã điền ngày gắn cho '+L.length+' thiết bị – sửa lại nếu gắn sau ngày nhập khoa');}
+ else if(act==='tbAdd'){const L=tbOf(c,i);const j=L.length;if(j&&!L[j-1].b){toast('Ghi ngày tháo của đợt '+j+' trước khi thêm đợt mới');S.focus=`dot.d${i}.${j-1}.b`;renderCase(true);return;}c.dot['d'+i]=L.concat([j||!tbP1(c,i)?{}:{a:admit(c)}]);S.focus=`dot.d${i}.${j}.a`;}
+ else if(act==='tbDel'){const L=tbOf(c,i);L.splice(+b.dataset.j,1);if(L.length)c.dot['d'+i]=L;else delete c.dot['d'+i];}
+ else if(act==='tbRoi'){const d=c.dot.roi;if(!d){toast('Nhập ngày trước');return;}const L=TBI.filter(k=>TBSEL.has(k)&&tbOpenP(c,k)),ok=L.filter(k=>tbOpenP(c,k).a<=d);if(!L.length){toast('Chọn ít nhất một thiết bị');return;}ok.forEach(k=>{tbOpenP(c,k).b=d;});toast('Đã ghi tháo '+ok.length+' thiết bị ngày '+fDM(d)+(ok.length<L.length?' · bỏ qua '+(L.length-ok.length)+' thiết bị gắn sau ngày này':''));}
+ onChange('dot',true);}
+/* đối chiếu các đợt với những lần quan sát tại giường */
+function tbCheck(c,add){const a=admit(c),e=c.p2.end.a5,t=todayISO();
+ const ob=[];if(c.p1.tDG&&c.p1.dev)ob.push({L:'Phiếu 1',d:dOnly(c.p1.tDG),on:i=>tbP1(c,i)});
+ MOC.concat(['KT']).forEach(m=>{const s=c.p2.m[m];if(s&&s.ngay&&s.e1&&s.e1.length)ob.push({L:m==='KT'?'cột Kết thúc':'mốc '+m,d:s.ngay,on:i=>s.e1.includes(String(i))});});ob.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+ TBI.forEach(i=>{const L=tbOf(c,i);if(!L.length)return;const N=DEVN(i),go=(j,k)=>({tab:'p2',path:`dot.d${i}.${j}.${k}`});let bad=false;
+  const er=(tx,g)=>{bad=true;add('loi',tx,g);};
+  L.forEach((r,j)=>{const D=`${N} đợt ${j+1}`;
+   if(!r.a){bad=true;add('thieu',D+': thiếu ngày gắn',go(j,'a'));return;}
+   if(r.b&&r.b<r.a)er(`${D}: ngày tháo ${fD(r.b)} trước ngày gắn ${fD(r.a)}`,go(j,'b'));
+   if(a&&r.a<a)add('canh',`${D}: gắn ngày ${fD(r.a)}, trước ngày nhập khoa – chỉ tính từ ngày nhập khoa`,go(j,'a'));
+   [['a','gắn'],['b','tháo']].forEach(([k,n])=>{if(!r[k])return;if(r[k]>t)add('loi',`${D}: ngày ${n} ${fD(r[k])} sau ngày hôm nay`,go(j,k));else if(e&&r[k]>e)add('loi',`${D}: ngày ${n} ${fD(r[k])} sau ngày kết thúc theo dõi`,go(j,k));});});
+  if(bad)return;
+  const O=L.map((r,j)=>({a:r.a,b:r.b,j})).sort((x,y)=>x.a<y.a?-1:x.a>y.a?1:0);
+  for(let k=1;k<O.length;k++){const p=O[k-1],q=O[k];if(!p.b){er(`${N}: đã ghi đợt gắn lại ${fD(q.a)} nhưng đợt trước chưa có ngày tháo`,go(p.j,'b'));break;}if(q.a<p.b)er(`${N}: hai đợt chồng nhau (tháo ${fD(p.b)}, gắn lại ${fD(q.a)})`,go(q.j,'a'));}
+  if(bad)return;
+  ob.forEach((o,x)=>{const inn=O.find(r=>r.a<=o.d&&(!r.b||o.d<=r.b)),mid=O.find(r=>r.a<o.d&&(!r.b||o.d<r.b));
+   if(o.on(i)&&!inn)add('loi',`${o.L} (${fDM(o.d)}) có ${N} nhưng không đợt nào bao gồm ngày này`,go(O[O.length-1].j,'a'));
+   else if(!o.on(i)&&mid){const pv=ob.slice(0,x).reverse().find(y=>y.on(i));add('loi',`${o.L} (${fDM(o.d)}) không còn ${N} nhưng đợt ${mid.j+1} ${mid.b?'ghi vẫn đang gắn':'chưa có ngày tháo'}${pv?` – xem hồ sơ từ ${fDM(pv.d)} đến ${fDM(o.d)}`:''}`,go(mid.j,'b'));}});
+  const roi=c.dot.roi;if(roi&&(i===6||i===7)&&O.some(r=>r.a<=roi&&!r.b))add('canh',`Đã rời hồi sức ngày ${fD(roi)} nhưng ${N} chưa có ngày tháo`,go(O[O.length-1].j,'b'));});
+ if(c.dot&&c.dot.roi){if(a&&c.dot.roi<a)add('loi','Ngày rời hồi sức trước ngày nhập khoa',{tab:'p2',path:'dot.roi'});if(c.dot.roi>t)add('loi','Ngày rời hồi sức sau ngày hôm nay',{tab:'p2',path:'dot.roi'});}}
+
 /* ---------- KIỂM TRA SỐ LIỆU ---------- */
 const RANGES=[['w',20,200,'Cân nặng','kg'],['h',120,210,'Chiều cao','cm'],['muac',10,50,'Chu vi vòng cánh tay','cm'],['d7',5,60,'Albumin','g/L'],['d8',20,220,'Hemoglobin','g/L'],['d9',1,60,'Đường huyết','mmol/L'],['d10',0,7,'NRS-2002','điểm'],['d18',0,24,'SOFA','điểm'],['c10',0,37,'Charlson','điểm'],['c15h',0,72,'Giờ bất động chi','giờ'],['a1n',1,20,'Số vết loét khi nhập khoa','vết']];
 const LV={loi:['Lỗi','t-crit'],thieu:['Thiếu','t-warn'],canh:['Cảnh báo','t-none']};
@@ -2096,7 +2174,7 @@ const byCase=(a,b)=>KORDER.indexOf(a.khoa)-KORDER.indexOf(b.khoa)||a.seq-b.seq;
 const DEVN=n=>(DEVICES.find(d=>d[0]===+n)||[])[1]||('thiết bị '+n);
 const P2KEYS=[].concat(...P2.filter(s=>!s.onlyT).map(s=>[].concat(...s.rows.map(r=>r.parts.filter(p=>p.k&&INPUTS.includes(p.t)).map(p=>p.k))))).filter(k=>k!=='ngay'&&k!=='nguoi');
 function crossCheck(c,add){const p=c.p1,e=c.p2.end,a=admit(c),t=todayISO(),W=c.p3||[];
- const g1=k=>({tab:'p1',path:'p1.'+k}),ge=k=>({tab:'p2',moc:'KT',path:'p2.end.'+k});
+ const g1=k=>({tab:'p1',path:'p1.'+k}),ge=k=>{const i=k.startsWith('e4_')&&+k.slice(3);return i&&tbOf(c,i).length?{tab:'p2',path:`dot.d${i}.0.a`}:{tab:'p2',moc:'KT',path:'p2.end.'+k};};
  const lab=m=>m==='KT'?'cột Kết thúc':'mốc '+m;const n=v=>toN(v);
  const dev=i=>!!(p.dev&&p.dev['d'+i]&&p.dev['d'+i].on==='1');
  const M=MOC.concat(['KT']).filter(m=>c.p2.m[m]&&c.p2.m[m].ngay).map(m=>({m,s:c.p2.m[m]}));
@@ -2168,7 +2246,7 @@ function crossCheck(c,add){const p=c.p1,e=c.p2.end,a=admit(c),t=todayISO(),W=c.p
    if(v===0&&co.length)add('loi',`Số ngày ${name} ghi 0 nhưng ${co.join(', ')} có ghi dùng`,ge(kn));
    else if(v>0&&M.length&&M.every(({s})=>s[k]==='0'))add('canh',`Số ngày ${name} ghi ${v} nhưng không mốc nào ghi có dùng`,ge(kn));});
   {const v=n(e.d17n),o=n(e.e4_2);if(v!=null&&o!=null&&v>o)add('loi',`Thở máy xâm nhập ${v} ngày nhưng ống NKQ/MKQ chỉ lưu ${o} ngày`,ge('d17n'));}
-  const zero=[],miss=[];for(let i=1;i<=9;i++){const v=n(e['e4_'+i]);if(seen.has(i)){if(v===0)zero.push(i);else if(isEmpty(e['e4_'+i]))miss.push(i);}else if(v>0)add('canh',`${DEVN(i)} lưu ${v} ngày nhưng chưa lần đánh giá nào ghi có thiết bị này`,ge('e4_'+i));}
+  const zero=[],miss=[];for(let i=1;i<=9;i++){const v=n(e['e4_'+i]);if(seen.has(i)){if(v===0)zero.push(i);else if(isEmpty(e['e4_'+i]))miss.push(i);}else if(v>0&&!tbOf(c,i).length)add('canh',`${DEVN(i)} lưu ${v} ngày nhưng chưa lần đánh giá nào ghi có thiết bị này`,ge('e4_'+i));}
   zero.forEach(i=>add('loi',`${DEVN(i)} ghi lưu 0 ngày nhưng đã có trong các lần đánh giá`,ge('e4_'+i)));
   if(miss.length)add('thieu','Chưa ghi số ngày lưu: '+miss.map(DEVN).join(', '),ge('e4_'+miss[0]));
   if(e.f12==='8'&&n(p.d10)>=3)add('canh',`NRS-2002 ${p.d10} điểm (có nguy cơ dinh dưỡng) nhưng F12 ghi “không áp dụng”`,ge('f12'));}
@@ -2267,7 +2345,7 @@ function checkCase(c){const out=[],p=c.p1,e=c.p2.end,a=admit(c),t=todayISO();
   if(r.hl!=='0'&&(!r.t1||!r.p1||!r.t2||!r.p2))add('thieu',L+': thiếu giờ hoặc tư thế',go(!r.t1?'t1':!r.p1?'p1':!r.t2?'t2':'p2'));
   if(r.hl!=='0'&&r.t1&&r.t2){const g=minsBetween(r.t1,r.t2);if(g<120||g>180)add('canh',`${L}: hai lần cách ${g} phút (quy định 2–3 giờ)`,go('t2'));}
  });
- crossCheck(c,add);
+ crossCheck(c,add);tbCheck(c,add);
  return out;}
 function checkAll(){const real=S.cases.filter(c=>!c.ex);const L=(real.length?real:S.cases).slice().sort(byCase);L.forEach(derive);return {ex:!real.length&&S.cases.length>0,n:L.length,list:[].concat(...L.map(checkCase))};}
 function caseIssueHTML(c){if(c.ex&&S.cases.some(x=>!x.ex))return '';const L=checkCase(c);if(!L.length)return '<span class="pill t-ok">Số liệu ổn</span>';
